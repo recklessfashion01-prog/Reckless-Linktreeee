@@ -12,8 +12,8 @@ An ultra-premium, high-fashion streetwear Linktree template engineered with sema
 - **Official Website:** [https://www.reckless-fashion.com/](https://www.reckless-fashion.com/)
 - **TikTok:** [@reckless.egy](https://www.tiktok.com/@reckless.egy?_r=1&_t=ZS-9A3SbDPZvPA)
 - **Instagram:** [@reckless.egy](https://www.instagram.com/reckless.egy?stkn=aHdveHFoMXFlaDVq&utm_source=qr)
+- **Facebook:** [RECKLESS Official Page](https://www.facebook.com/profile.php?id=61597265636848)
 - **WhatsApp Direct Support:** [+20 104 128 4366](https://wa.me/201041284366?text=Hi%20RECKLESS,%20I%20have%20an%20inquiry%20regarding%20orders.)
-- **Official Email:** [reckless.fashion01@gmail.com](mailto:reckless.fashion01@gmail.com)
 
 ---
 
@@ -29,11 +29,11 @@ An ultra-premium, high-fashion streetwear Linktree template engineered with sema
    - Offline, canvas-based QR code synthesis for in-person sharing at popups, stores, and events.
    - Quick "System Share" via the native Web Share API on mobile devices.
 
-3. **1-Tap Contact Card (.vcf / vCard):**
-   - Allows customers to download and save RECKLESS directly to their smartphone contacts.
+3. **Animated Category Filter Tabs:**
+   - Instant filtering with a sliding pill indicator: `ALL LINKS`, `OFFICIAL SITE`, `SOCIAL MEDIA`.
 
-4. **Category Filter Tabs:**
-   - Instant filtering: `ALL LINKS`, `SOCIALS`, `SHOP DROPS`, `SUPPORT`.
+4. **Kinetic UI Animations:**
+   - Staggered entrance choreography, spinning conic avatar ring, infinite marquee ticker, cursor spotlight glows, 3D card tilt physics, and click ripple waves.
 
 5. **Web Audio API Haptics:**
    - Subtle tactile mechanical click sounds on interactive elements with persistent mute toggle in header.

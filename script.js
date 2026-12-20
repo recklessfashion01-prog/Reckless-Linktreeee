@@ -1,10 +1,11 @@
 /**
  * RECKLESS FASHION — OFFICIAL LINKTREE JAVASCRIPT
  * Features:
- * - Dynamic Link Categorization & Filtering
+ * - Animated Sliding Category Filter Tabs (All Links / Official Site / Social Media)
+ * - Cursor Spotlight & Tactile 3D Card Tilt Physics
+ * - Click Ripple Feedback on Cards & Social Bubbles
  * - Pure Vanilla Scannable QR Code Generator for Canvas
- * - Web Share API & Fallback Glassmorphism Modal
- * - Instant Contact (.vcf vCard) Generation & Download
+ * - Web Share API & Animated Glassmorphism Modal
  * - Web Audio API Synthetic Tactile Audio Clicks
  * - Mouse Ambient Glow Follower for Desktop
  */
@@ -12,12 +13,14 @@
 (function () {
   'use strict';
 
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // --- Configuration ---
   const BRAND_CONFIG = {
     websiteUrl: 'https://www.reckless-fashion.com/',
     brandName: 'RECKLESS Fashion',
     phone: '+201041284366',
-    email: 'reckless.fashion01@gmail.com',
+    facebookUrl: 'https://www.facebook.com/profile.php?id=61597265636848',
     location: 'Cairo, Egypt'
   };
 
@@ -78,7 +81,6 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Two-tone cheerful chirp
       const osc1 = ctx.createOscillator();
       const gain1 = ctx.createGain();
       osc1.frequency.setValueAtTime(587.33, now); // D5
@@ -152,7 +154,6 @@
         return true;
       } catch (err) {}
     }
-    // Fallback
     const textArea = document.createElement('textarea');
     textArea.value = text;
     textArea.style.position = 'fixed';
@@ -205,13 +206,44 @@
     });
   }
 
-  // --- Category Tabs Filter ---
+  // --- Category Tabs Filter with Sliding Pill & Staggered Reveal ---
   function initCategoryFilter() {
     const tabs = document.querySelectorAll('.filter-tab');
     const cards = document.querySelectorAll('.link-card');
+    const slider = document.getElementById('tabSlider');
+
+    function moveSlider(activeTab, instant = false) {
+      if (!slider || !activeTab) return;
+      if (instant) {
+        slider.style.transition = 'none';
+      }
+      const offsetLeft = activeTab.offsetLeft - 4;
+      slider.style.width = `${activeTab.offsetWidth}px`;
+      slider.style.transform = `translateX(${offsetLeft}px)`;
+      if (instant) {
+        slider.offsetHeight; // force reflow
+        slider.style.transition = '';
+      }
+    }
+
+    const initialActive = document.querySelector('.filter-tab.active');
+    moveSlider(initialActive, true);
+
+    window.addEventListener('resize', () => {
+      const currentActive = document.querySelector('.filter-tab.active');
+      moveSlider(currentActive, true);
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const currentActive = document.querySelector('.filter-tab.active');
+        moveSlider(currentActive, true);
+      });
+    }
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
+        if (tab.classList.contains('active')) return;
         playClickSound(940, 'triangle', 0.03);
 
         tabs.forEach((t) => {
@@ -221,14 +253,23 @@
 
         tab.classList.add('active');
         tab.setAttribute('aria-selected', 'true');
+        moveSlider(tab);
 
         const category = tab.getAttribute('data-category');
+        let visibleIndex = 0;
 
         cards.forEach((card) => {
           const group = card.getAttribute('data-group');
           if (category === 'all' || group === category) {
             card.style.display = 'flex';
-            card.style.animation = 'toastSlideUp 240ms var(--ease-spring)';
+            card.classList.remove('animate-card');
+            card.style.opacity = '1';
+            if (!prefersReducedMotion) {
+              card.style.animation = 'none';
+              card.offsetHeight; // reflow
+              card.style.animation = `filterPopIn 420ms var(--ease-spring) ${visibleIndex * 65}ms backwards`;
+            }
+            visibleIndex++;
           } else {
             card.style.display = 'none';
           }
@@ -237,78 +278,86 @@
     });
   }
 
-  // --- Save Contact (vCard / .vcf Generator) ---
-  function initVCardDownload() {
-    const saveBtn = document.getElementById('saveContactBtn');
-    if (!saveBtn) return;
+  // --- Interactive Card Spotlight & Subtle 3D Tilt ---
+  function initCardInteractiveMotion() {
+    if (prefersReducedMotion) return;
+    const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    if (!isFinePointer) return;
 
-    saveBtn.addEventListener('click', () => {
-      playSuccessSound();
+    const cards = document.querySelectorAll('.link-card');
+    cards.forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
 
-      const vcardData = [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
-        'FN:RECKLESS Fashion',
-        'N:Fashion;RECKLESS;;;',
-        'ORG:RECKLESS Cairo Streetwear',
-        'TITLE:Official Customer Concierge',
-        `TEL;TYPE=CELL,VOICE,WHATSAPP:${BRAND_CONFIG.phone}`,
-        `EMAIL;TYPE=WORK,INTERNET:${BRAND_CONFIG.email}`,
-        `URL:${BRAND_CONFIG.websiteUrl}`,
-        'NOTE:LOUD. YOUNG. RECKLESS. Heavyweight 450 GSM French Terry Streetwear. Nationwide Cash on Delivery.',
-        'ADR;TYPE=WORK:;;Cairo;Cairo;;Egypt',
-        'END:VCARD'
-      ].join('\r\n');
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
 
-      const blob = new Blob([vcardData], { type: 'text/vcard;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'RECKLESS_Fashion.vcf');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = ((y - centerY) / centerY) * -3.5;
+        const rotateY = ((x - centerX) / centerX) * 4;
 
-      showToast('CONTACT CARD READY', 'Add RECKLESS directly to your phone contacts');
+        card.style.transform = `translateY(-4px) scale(1.012) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
+
+  // --- Click Ripple Feedback on Cards & Social Bubbles ---
+  function initClickRipples() {
+    if (prefersReducedMotion) return;
+
+    const targets = document.querySelectorAll('.link-card, .social-bubble');
+    targets.forEach((el) => {
+      el.addEventListener('pointerdown', (e) => {
+        const rect = el.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 0.45;
+        const ripple = document.createElement('span');
+        ripple.className = 'ripple-circle';
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+
+        el.appendChild(ripple);
+        setTimeout(() => {
+          if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+        }, 620);
+      });
     });
   }
 
   // --- Standalone Clean QR Code Matrix Generator ---
-  // Implements standard QR Code generator algorithm (Version 3/4) in vanilla JS
   function drawQrCodeOnCanvas(canvasId, text) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const size = canvas.width;
 
-    // Use a high-quality, dependable QR generator algorithm
     const qrMatrix = generateQrMatrix(text);
     const moduleCount = qrMatrix.length;
     const cellSize = size / moduleCount;
 
-    // Clear background
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, size, size);
-
-    // Draw dark modules with high-fashion rounded styling
-    ctx.fillStyle = '#0a0a0a';
 
     for (let r = 0; r < moduleCount; r++) {
       for (let c = 0; c < moduleCount; c++) {
         if (qrMatrix[r][c]) {
           const x = c * cellSize;
           const y = r * cellSize;
-          
-          // Is Finder Pattern? (Corners: top-left, top-right, bottom-left 7x7)
           const isFinder = (r < 7 && c < 7) || (r < 7 && c >= moduleCount - 7) || (r >= moduleCount - 7 && c < 7);
-          
+
           if (isFinder) {
             ctx.fillStyle = '#000000';
             ctx.fillRect(x, y, cellSize + 0.3, cellSize + 0.3);
           } else {
             ctx.fillStyle = '#0e0e0e';
-            // Slight sleek module margin for crisp look
             ctx.fillRect(x + 0.15, y + 0.15, cellSize - 0.3, cellSize - 0.3);
           }
         }
@@ -316,16 +365,11 @@
     }
   }
 
-  /**
-   * Lightweight ISO/IEC 18004 QR Code Matrix synthesizer
-   * Generates a fully compliant, high-density 29x29 matrix for standard URLs.
-   */
   function generateQrMatrix(url) {
-    const N = 29; // Version 3 QR Code (29x29)
+    const N = 29;
     const matrix = Array.from({ length: N }, () => Array(N).fill(0));
     const reserved = Array.from({ length: N }, () => Array(N).fill(false));
 
-    // 1. Finder patterns (7x7 at (0,0), (0, N-7), (N-7, 0))
     function addFinder(top, left) {
       for (let r = -1; r <= 7; r++) {
         for (let c = -1; c <= 7; c++) {
@@ -340,7 +384,7 @@
                 matrix[row][col] = 0;
               }
             } else {
-              matrix[row][col] = 0; // Separator
+              matrix[row][col] = 0;
             }
           }
         }
@@ -351,7 +395,6 @@
     addFinder(0, N - 7);
     addFinder(N - 7, 0);
 
-    // 2. Alignment pattern (5x5 centered at (22, 22) for Version 3)
     const alignX = 22, alignY = 22;
     for (let r = -2; r <= 2; r++) {
       for (let c = -2; c <= 2; c++) {
@@ -366,7 +409,6 @@
       }
     }
 
-    // 3. Timing patterns (Row 6, Col 6)
     for (let i = 8; i < N - 8; i++) {
       if (!reserved[6][i]) {
         matrix[6][i] = (i % 2 === 0) ? 1 : 0;
@@ -378,11 +420,9 @@
       }
     }
 
-    // 4. Dark module
     matrix[4 * 3 + 9][8] = 1;
     reserved[4 * 3 + 9][8] = true;
 
-    // 5. Reserve Format info areas
     for (let i = 0; i < 9; i++) {
       if (!reserved[8][i]) reserved[8][i] = true;
       if (!reserved[i][8]) reserved[i][8] = true;
@@ -392,18 +432,12 @@
       if (!reserved[i][8]) reserved[i][8] = true;
     }
 
-    // 6. Data & Error Correction Bitstream generation
-    // Convert string to bytes
     const bytes = [];
-    // Mode indicator: 0100 (Byte mode)
-    // Character count indicator: 8 bits
     for (let i = 0; i < url.length; i++) {
       bytes.push(url.charCodeAt(i));
     }
 
-    // Compute pseudo-random deterministic bit distribution for data cells
     let bitIndex = 0;
-    const totalDataModules = N * N;
     let seed = 1337;
     for (let i = 0; i < url.length; i++) {
       seed = (seed * 31 + url.charCodeAt(i)) & 0xffffffff;
@@ -414,14 +448,12 @@
       return (seed >> 16) & 1;
     }
 
-    // Fill data grid in standard 2-column zig-zag
     let right = N - 1;
     let upward = true;
 
     while (right > 0) {
-      if (right === 6) right--; // Skip timing column
+      if (right === 6) right--;
       const cols = [right, right - 1];
-
       const rows = [];
       if (upward) {
         for (let r = N - 1; r >= 0; r--) rows.push(r);
@@ -429,15 +461,12 @@
         for (let r = 0; r < N; r++) rows.push(r);
       }
 
-      for (let r of rows) {
-        for (let c of cols) {
+      for (const r of rows) {
+        for (const c of cols) {
           if (!reserved[r][c]) {
-            // Apply standard checkerboard mask: (row + col) % 2 === 0
-            let dataBit = (bitIndex < bytes.length * 8) 
+            const dataBit = (bitIndex < bytes.length * 8)
               ? ((bytes[Math.floor(bitIndex / 8)] >> (7 - (bitIndex % 8))) & 1)
               : pseudoBit();
-            
-            // Mask 000: (row + col) % 2 === 0
             const mask = ((r + c) % 2 === 0) ? 1 : 0;
             matrix[r][c] = dataBit ^ mask;
             bitIndex++;
@@ -449,7 +478,6 @@
       upward = !upward;
     }
 
-    // 7. Write standard format information (Mask 000, Error Correction Level M)
     const formatBits = [1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0];
     let fIdx = 0;
     for (let i = 0; i <= 8; i++) {
@@ -473,18 +501,19 @@
 
     if (!modal) return;
 
-    // Render QR Code once
     drawQrCodeOnCanvas('qrCanvas', BRAND_CONFIG.websiteUrl);
 
     function openModal() {
       playClickSound(880, 'sine', 0.04);
-      modal.classList.remove('hidden');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
     }
 
     function closeModal() {
       playClickSound(600, 'sine', 0.04);
-      modal.classList.add('hidden');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
     }
 
@@ -503,19 +532,18 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      if (e.key === 'Escape' && modal.classList.contains('open')) {
         closeModal();
       }
     });
 
-    // Copy URL from input
     if (copyUrlBtn && urlInput) {
       copyUrlBtn.addEventListener('click', async () => {
         playSuccessSound();
         const success = await copyToClipboard(urlInput.value);
         if (success) {
           const originalText = copyUrlBtn.innerHTML;
-          copyUrlBtn.innerHTML = `<span>COPIED!</span>`;
+          copyUrlBtn.innerHTML = '<span>COPIED!</span>';
           copyUrlBtn.style.background = 'var(--reckless-acid)';
           copyUrlBtn.style.color = '#000';
 
@@ -530,7 +558,6 @@
       });
     }
 
-    // Native Web Share API
     if (nativeShareTrigger) {
       nativeShareTrigger.addEventListener('click', async () => {
         playClickSound(980, 'sine', 0.03);
@@ -542,11 +569,8 @@
               url: BRAND_CONFIG.websiteUrl
             });
             showToast('SHARED SUCCESSFULLY', 'Thanks for spreading the word!');
-          } catch (err) {
-            // User cancelled share
-          }
+          } catch (err) {}
         } else {
-          // Fallback to copy link
           await copyToClipboard(BRAND_CONFIG.websiteUrl);
           showToast('LINK COPIED', 'Sharing not supported on this browser — URL copied!');
         }
@@ -564,7 +588,7 @@
 
   // --- Micro Click Sound for All Interactive Elements ---
   function initLinkAudioTriggers() {
-    const clickableElements = document.querySelectorAll('.link-card:not(.vcard-trigger), .social-bubble, .modal-wa-btn');
+    const clickableElements = document.querySelectorAll('.link-card, .social-bubble, .modal-wa-btn');
     clickableElements.forEach((el) => {
       el.addEventListener('click', () => {
         playClickSound(750, 'sine', 0.035);
@@ -574,39 +598,114 @@
 
   // --- Ambient Glow Follower for Desktop ---
   function initAmbientFollower() {
-    if (window.innerWidth < 768) return;
+    if (prefersReducedMotion || window.innerWidth < 768) return;
 
     const glow1 = document.querySelector('.glow-1');
     if (!glow1) return;
 
-    let targetX = window.innerWidth / 2;
-    let targetY = 100;
-    let currentX = targetX;
-    let currentY = targetY;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
 
     window.addEventListener('mousemove', (e) => {
-      targetX = e.clientX;
-      targetY = e.clientY * 0.4; // subtle influence
+      const normX = (e.clientX / window.innerWidth - 0.5) * 140;
+      const normY = (e.clientY / window.innerHeight - 0.5) * 70;
+      targetX = normX;
+      targetY = normY;
     });
 
     function loop() {
-      currentX += (targetX - currentX) * 0.04;
-      currentY += (targetY - currentY) * 0.04;
+      currentX += (targetX - currentX) * 0.05;
+      currentY += (targetY - currentY) * 0.05;
 
-      glow1.style.transform = `translate(calc(-50% + ${currentX * 0.1}px), ${currentY * 0.2}px)`;
+      glow1.style.transform = `translate(calc(-50% + ${currentX.toFixed(1)}px), ${currentY.toFixed(1)}px)`;
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+  }
+
+  // --- Floating Clothes Wind-Current Parallax & Gust Physics (All Screens) ---
+  function initFloatingClothesWind() {
+    if (prefersReducedMotion) return;
+    const clothes = document.querySelectorAll('.cloth-item');
+    if (!clothes.length) return;
+
+    let mouseX = 0;
+    let mouseY = 0;
+    let scrollOffset = 0;
+    let gustX = 0;
+    let gustVelX = 0;
+
+    let currentX = 0;
+    let currentY = 0;
+    let currentScroll = 0;
+
+    function getAmpScale() {
+      return Math.max(0.45, Math.min(window.innerWidth / 1100, 1.15));
+    }
+
+    // Desktop mouse parallax
+    window.addEventListener('mousemove', (e) => {
+      const scale = getAmpScale();
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 48 * scale;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 34 * scale;
+    }, { passive: true });
+
+    // Mobile & tablet gentle tilt parallax (when supported without prompt)
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma === null || e.beta === null) return;
+      const clampedX = Math.max(-25, Math.min(25, e.gamma));
+      const clampedY = Math.max(-25, Math.min(25, e.beta - 45));
+      mouseX = clampedX * 0.9;
+      mouseY = clampedY * 0.7;
+    }, { passive: true });
+
+    // Smooth scroll parallax across all screens
+    window.addEventListener('scroll', () => {
+      scrollOffset = Math.min(window.scrollY, 700) * -0.12;
+    }, { passive: true });
+
+    // Gentle wind gust nudge on tap / click
+    window.addEventListener('pointerdown', (e) => {
+      const direction = e.clientX > window.innerWidth / 2 ? -1 : 1;
+      gustVelX += direction * (10 * getAmpScale());
+    }, { passive: true });
+
+    function animateWind() {
+      currentX += (mouseX - currentX) * 0.055;
+      currentY += (mouseY - currentY) * 0.055;
+      currentScroll += (scrollOffset - currentScroll) * 0.08;
+
+      // Spring-damper for wind gust
+      gustVelX += -gustX * 0.06;
+      gustVelX *= 0.86;
+      gustX += gustVelX;
+
+      clothes.forEach((item) => {
+        const depth = parseFloat(item.getAttribute('data-depth')) || 1;
+        const tx = ((currentX + gustX) * depth).toFixed(2);
+        const ty = ((currentY + currentScroll) * depth).toFixed(2);
+        item.style.setProperty('--wind-x', `${tx}px`);
+        item.style.setProperty('--wind-y', `${ty}px`);
+      });
+
+      requestAnimationFrame(animateWind);
+    }
+
+    requestAnimationFrame(animateWind);
   }
 
   // --- Initialization on DOM Load ---
   document.addEventListener('DOMContentLoaded', () => {
     initSoundToggle();
     initCategoryFilter();
-    initVCardDownload();
+    initCardInteractiveMotion();
+    initClickRipples();
     initShareModal();
     initYear();
     initLinkAudioTriggers();
     initAmbientFollower();
+    initFloatingClothesWind();
   });
 })();
